@@ -1,0 +1,37 @@
+# CMake / 编译输出
+/build/
+/out/
+/cmake-build-*/
+CMakeCache.txt
+CMakeFiles/
+*.cmake.user
+
+# Visual Studio / Qt Creator 本机配置
+/.vs/
+*.suo
+*.user
+*.vcxproj.user
+*.VC.db
+*.VC.opendb
+*.pdb
+*.idb
+*.obj
+*.ilk
+*.exe
+*.dll
+
+# IDE 与本机代理配置
+/.vscode/
+/.trae/
+/.agents/
+
+# 运行数据：项目配方、图像、结果和日志均不公开提交
+/projects/
+/logs/
+/results/
+*.log
+
+# 操作系统临时文件
+Thumbs.db
+Desktop.ini
+.DS_Store
