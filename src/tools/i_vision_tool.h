@@ -24,8 +24,12 @@ public:
 
     virtual std::string lastError()       const = 0; // 失败原因
     virtual std::string outputFeatureId() const = 0; // 输出特征 ID
+    virtual std::string referenceToolId() const = 0;
+    virtual void setReferenceToolId(const std::string& toolId) = 0;
     virtual bool enabled() const = 0;
     virtual void setEnabled(bool enabled) = 0;
+    // 图像切换或清除结果时调用，禁止上一张图的运行结果继续显示。
+    virtual void clearRuntimeState() = 0;
     virtual domain::ToolConfig toConfig() const = 0;
 };
 

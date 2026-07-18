@@ -15,6 +15,7 @@ namespace config {
     inline constexpr const char* DirImages  = "images";
     inline constexpr const char* DirLogs    = "logs";
     inline constexpr const char* DirResults = "results";
+    inline constexpr const char* DirModels  = "models";
 }
 
 } // namespace app

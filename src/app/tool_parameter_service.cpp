@@ -3,9 +3,11 @@
 #include "tools/line_measure_tool.h"
 #include "tools/circle_measure_tool.h"
 #include "tools/edge_pair_measure_tool.h"
+#include "tools/template_match_tool.h"
 #include "ui/line_tool_param_panel.h"
 #include "ui/circle_tool_param_panel.h"
 #include "ui/edge_pair_tool_param_panel.h"
+#include "ui/template_match_tool_param_panel.h"
 #include <QStackedWidget>
 
 namespace app {
@@ -14,6 +16,7 @@ bool ToolParameterService::load(const QString& toolId, const tools::IVisionTool&
                                 ui::LineToolParamPanel* linePanel,
                                 ui::CircleToolParamPanel* circlePanel,
                                 ui::EdgePairToolParamPanel* edgePairPanel,
+                                ui::TemplateMatchToolParamPanel* templatePanel,
                                 QStackedWidget* stack) const {
     if (const auto* line = dynamic_cast<const tools::LineMeasureTool*>(&tool)) {
         if (linePanel) linePanel->setToolInfo(toolId, QString::fromStdString(line->name()), line->params());
@@ -24,6 +27,9 @@ bool ToolParameterService::load(const QString& toolId, const tools::IVisionTool&
     } else if (const auto* edge = dynamic_cast<const tools::EdgePairMeasureTool*>(&tool)) {
         if (edgePairPanel) edgePairPanel->setToolInfo(toolId, QString::fromStdString(edge->name()), edge->params());
         if (stack && edgePairPanel) stack->setCurrentWidget(edgePairPanel);
+    } else if (const auto* templ = dynamic_cast<const tools::TemplateMatchTool*>(&tool)) {
+        if (templatePanel) templatePanel->setToolInfo(toolId, QString::fromStdString(templ->name()), templ->params(), templ->lastResult());
+        if (stack && templatePanel) stack->setCurrentWidget(templatePanel);
     } else {
         return false;
     }
@@ -33,7 +39,8 @@ bool ToolParameterService::load(const QString& toolId, const tools::IVisionTool&
 bool ToolParameterService::apply(tools::IVisionTool& tool,
                                  ui::LineToolParamPanel* linePanel,
                                  ui::CircleToolParamPanel* circlePanel,
-                                 ui::EdgePairToolParamPanel* edgePairPanel) const {
+                                 ui::EdgePairToolParamPanel* edgePairPanel,
+                                 ui::TemplateMatchToolParamPanel* templatePanel) const {
     if (auto* line = dynamic_cast<tools::LineMeasureTool*>(&tool)) {
         if (!linePanel) return false;
         line->setName(linePanel->toolName().toStdString());
@@ -46,6 +53,12 @@ bool ToolParameterService::apply(tools::IVisionTool& tool,
         if (!edgePairPanel) return false;
         edge->setName(edgePairPanel->toolName().toStdString());
         edge->setParams(edgePairPanel->params());
+    } else if (auto* templ = dynamic_cast<tools::TemplateMatchTool*>(&tool)) {
+        if (!templatePanel) return false;
+        auto params = templatePanel->params();
+        params.roi = templ->params().roi; // ROI 仅通过“绘制ROI”示教修改
+        templ->setName(templatePanel->toolName().toStdString());
+        templ->setParams(params);
     } else {
         return false;
     }

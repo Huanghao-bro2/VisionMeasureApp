@@ -5,6 +5,7 @@
 #include "halcon/halcon_exception_util.h"
 #include "common/constants.h"
 #include "common/app_logger.h"
+#include "domain/roi_transform.h"
 
 #include "HalconCpp.h"
 #include <cmath>
@@ -67,6 +68,7 @@ domain::ToolConfig EdgePairMeasureTool::toConfig() const {
     domain::ToolConfig config;
     config.toolId = id_; config.toolName = name_; config.toolType = type();
     config.enabled = enabled_; config.outputFeatureId = outputFeatureId_;
+    config.referenceToolId = referenceToolId_;
     config.edgePairParams = params_;
     return config;
 }
@@ -74,10 +76,11 @@ domain::ToolConfig EdgePairMeasureTool::toConfig() const {
 EdgePairMeasureTool::EdgePairMeasureTool(std::string id,
                                          std::string name,
                                          std::string outputFeatureId,
-                                         domain::EdgePairToolParams params, bool enabled)
+                                         domain::EdgePairToolParams params, bool enabled, std::string referenceToolId)
     : id_(std::move(id)),
       name_(std::move(name)),
       outputFeatureId_(std::move(outputFeatureId)),
+      referenceToolId_(std::move(referenceToolId)),
       enabled_(enabled),
       params_(std::move(params)) {}
 
@@ -107,6 +110,9 @@ bool EdgePairMeasureTool::validate(int imgWidth, int imgHeight) {
 }
 
 bool EdgePairMeasureTool::run(ToolContext& ctx) {
+    struct RestoreParams { domain::EdgePairToolParams& target; domain::EdgePairToolParams value; ~RestoreParams() { target = value; } } restore{params_, params_};
+    if (ctx.roiTransform.valid) params_.roi = domain::transformedRoi(params_.roi, ctx.roiTransform);
+    runtimeRoi_ = params_.roi;
     result_ = domain::EdgePairToolResult{};
     lastError_.clear();
 

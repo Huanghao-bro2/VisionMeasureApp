@@ -16,9 +16,9 @@ bool ProjectStorage::createProjectDirs(const QString& projectDir, QString& err) 
         err = QStringLiteral("无法创建项目目录：%1").arg(projectDir);
         return false;
     }
-    // 子目录 images / logs / results
+    // 子目录 images / logs / results / models
     for (const char* sub : { app::config::DirImages, app::config::DirLogs,
-                             app::config::DirResults }) {
+                             app::config::DirResults, app::config::DirModels }) {
         if (!dir.mkpath(QString::fromUtf8(sub))) {
             err = QStringLiteral("无法创建子目录：%1").arg(QString::fromUtf8(sub));
             return false;

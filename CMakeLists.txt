@@ -46,6 +46,11 @@ file(GLOB_RECURSE APP_SOURCES CONFIGURE_DEPENDS
 set(APP_RESOURCES "${CMAKE_CURRENT_SOURCE_DIR}/resources/resources.qrc")
 
 qt_add_executable(VisionMeasureApp WIN32 ${APP_SOURCES} ${APP_RESOURCES})
+# 显式列出新增参数面板，确保 CMake 重新生成时 MSVC 工程包含其实现文件。
+target_sources(VisionMeasureApp PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/ui/template_match_tool_param_panel.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/ui/template_match_tool_param_panel.h"
+)
 
 target_include_directories(VisionMeasureApp PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/src"

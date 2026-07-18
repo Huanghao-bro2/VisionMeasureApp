@@ -9,6 +9,11 @@ void ToolManager::clear() {
     tools_.clear();
 }
 
+void ToolManager::clearRuntimeStates() {
+    for (const auto& tool : tools_)
+        tool->clearRuntimeState();
+}
+
 void ToolManager::buildFromConfig(const domain::ProjectConfig& cfg) {
     tools_.clear();
     for (const auto& tc : cfg.toolConfigs) {
@@ -59,6 +64,20 @@ std::string ToolManager::addEdgePairTool(const std::string& name,
     config.outputFeatureId = featId; config.edgePairParams = params;
     tools_.push_back(tools::ToolFactory::create(config));
     LOG_INFO("已添加找一对边工具：" + toolId + "（输出特征 " + featId + "）");
+    return toolId;
+}
+
+std::string ToolManager::addTemplateMatchTool(const std::string& name,
+                                              const domain::TemplateMatchToolParams& params,
+                                              common::IdGenerator& idGen) {
+    const std::string toolId = idGen.next("TemplateTool");
+    domain::ToolConfig config;
+    config.toolId = toolId; config.toolName = name;
+    config.toolType = constants::tool_type::TemplateMatch;
+    config.outputFeatureId = idGen.next("TemplatePose");
+    config.templateMatchParams = params;
+    tools_.push_back(tools::ToolFactory::create(config));
+    LOG_INFO("已添加模板定位工具：" + toolId);
     return toolId;
 }
 

@@ -33,6 +33,7 @@
 #include "ui/line_tool_param_panel.h"
 #include "ui/circle_tool_param_panel.h"
 #include "ui/edge_pair_tool_param_panel.h"
+#include "ui/template_match_tool_param_panel.h"
 #include "ui/result_table_widget.h"
 #include "ui/log_panel.h"
 #include "ui/measurement_dialog.h"
@@ -69,7 +70,7 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
 
     createCentral();
     createDocks();
-    controller_->setViews(imageView_, toolTree_, paramPanel_, circlePanel_, edgePairPanel_,
+    controller_->setViews(imageView_, toolTree_, paramPanel_, circlePanel_, edgePairPanel_, templatePanel_,
                           paramStack_, resultTable_);
     createActions();
     wireSignals();
@@ -141,10 +142,12 @@ void MainWindow::createDocks() {
     paramPanel_    = new ui::LineToolParamPanel(this);
     circlePanel_   = new ui::CircleToolParamPanel(this);
     edgePairPanel_ = new ui::EdgePairToolParamPanel(this);
+    templatePanel_ = new ui::TemplateMatchToolParamPanel(this);
     paramStack_    = new QStackedWidget(this);
     paramStack_->addWidget(paramPanel_);
     paramStack_->addWidget(circlePanel_);
     paramStack_->addWidget(edgePairPanel_);
+    paramStack_->addWidget(templatePanel_);
     rightDock_ = new QDockWidget("工具参数", this);
     rightDock_->setObjectName("dockToolParams");
     rightDock_->setWidget(paramStack_);
@@ -186,6 +189,13 @@ void MainWindow::createActions() {
         connect(act, &QAction::triggered, controller_, slot);
         return act;
     };
+    // 只放在主工具栏的动作，不出现在菜单中。
+    auto addToolBarCtrlAct = [&](const QString& text, auto slot) {
+        auto* act = new QAction(text, this);
+        toolBar->addAction(act);
+        connect(act, &QAction::triggered, controller_, slot);
+        return act;
+    };
 
     addAct("新建项目", fileMenu, &MainWindow::onNewProject, false);
     addAct("打开项目", fileMenu, &MainWindow::onOpenProject, false);
@@ -214,10 +224,13 @@ void MainWindow::createActions() {
     addCtrlAct("添加找直线工具", toolMenu, &VisionController::addLineTool, false);
     addCtrlAct("添加找圆工具", toolMenu, &VisionController::addCircleTool, false);
     addCtrlAct("添加找一对边工具", toolMenu, &VisionController::addEdgePairTool, false);
-    // 绘制 ROI（设计文档 2.5 / 17.3）：交互式绘制当前工具旋转矩形 ROI
-    addCtrlAct("绘制ROI", toolMenu, &VisionController::drawRoiForCurrentTool);
-    addCtrlAct("运行当前工具", toolMenu, &VisionController::runCurrentTool);
-    addCtrlAct("运行全部", toolMenu, &VisionController::runAll);
+    addCtrlAct("添加模板定位工具", toolMenu, &VisionController::addTemplateMatchTool, false);
+    addCtrlAct("绑定到模板基准", toolMenu, &VisionController::bindCurrentToolToTemplate, false);
+
+    // 保留在工具栏，避免与“工具”菜单中的创建/配置入口重复。
+    addToolBarCtrlAct("绘制ROI", &VisionController::drawRoiForCurrentTool);
+    addToolBarCtrlAct("运行当前工具", &VisionController::runCurrentTool);
+    addToolBarCtrlAct("运行全部", &VisionController::runAll);
 
     // 测量菜单（V0.2 / V0.3 / V0.4）：线线距离 + 圆半径/直径 + 圆心距/线圆心距 + OK/NG 判定
     auto* measureMenu = menuBar()->addMenu("测量(&M)");
@@ -304,6 +317,14 @@ void MainWindow::wireSignals() {
     connect(edgePairPanel_, &ui::EdgePairToolParamPanel::runRequested,
             controller_, &VisionController::runCurrentTool);
     connect(edgePairPanel_, &ui::EdgePairToolParamPanel::clearResultsRequested,
+            controller_, &VisionController::clearResults);
+    connect(templatePanel_, &ui::TemplateMatchToolParamPanel::parametersEdited,
+            controller_, &VisionController::applyCurrentToolParams);
+    connect(templatePanel_, &ui::TemplateMatchToolParamPanel::saveRequested,
+            controller_, &VisionController::saveCurrentToolParams);
+    connect(templatePanel_, &ui::TemplateMatchToolParamPanel::runRequested,
+            controller_, &VisionController::runCurrentTool);
+    connect(templatePanel_, &ui::TemplateMatchToolParamPanel::clearResultsRequested,
             controller_, &VisionController::clearResults);
     connect(controller_, &VisionController::status, this,
             [this](const QString& msg) { statusBar()->showMessage(msg, 8000); });

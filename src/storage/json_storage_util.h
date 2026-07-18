@@ -36,6 +36,8 @@ private:
 
     static QJsonObject edgePairParamsToJson(const domain::EdgePairToolParams& p);
     static domain::EdgePairToolParams edgePairParamsFromJson(const QJsonObject& o);
+    static QJsonObject templateMatchParamsToJson(const domain::TemplateMatchToolParams& p);
+    static domain::TemplateMatchToolParams templateMatchParamsFromJson(const QJsonObject& o);
 
     static QJsonObject toolToJson(const domain::ToolConfig& t);
     static domain::ToolConfig toolFromJson(const QJsonObject& o);

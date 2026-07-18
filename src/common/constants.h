@@ -12,6 +12,7 @@ namespace tool_type {
     inline constexpr const char* LineMeasure    = "LineMeasureTool";
     inline constexpr const char* CircleMeasure   = "CircleMeasureTool";    // 后续
     inline constexpr const char* EdgePairMeasure = "EdgePairMeasureTool";  // 后续
+    inline constexpr const char* TemplateMatch = "TemplateMatchTool";
 }
 
 // 边缘极性 transition（measure_pos 的 Transition 参数）

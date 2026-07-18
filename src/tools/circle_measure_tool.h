@@ -17,15 +17,18 @@ public:
     CircleMeasureTool(std::string id,
                       std::string name,
                       std::string outputFeatureId,
-                      domain::CircleToolParams params, bool enabled = true);
+                      domain::CircleToolParams params, bool enabled = true, std::string referenceToolId = {});
 
     std::string id()   const override { return id_; }
     std::string name() const override { return name_; }
     std::string type() const override;
     std::string lastError()       const override { return lastError_; }
     std::string outputFeatureId() const override { return outputFeatureId_; }
+    std::string referenceToolId() const override { return referenceToolId_; }
+    void setReferenceToolId(const std::string& toolId) override { referenceToolId_ = toolId; }
     bool enabled() const override { return enabled_; }
     void setEnabled(bool enabled) override { enabled_ = enabled; }
+    void clearRuntimeState() override { result_ = {}; lastError_.clear(); runtimeRoi_ = params_.roi; }
     domain::ToolConfig toConfig() const override;
 
     bool run(ToolContext& ctx) override;
@@ -33,6 +36,7 @@ public:
     // 供 UI / 结果表读取具体结果（不进入通用接口，FIX-2 说明）
     const domain::CircleToolResult& lastResult() const { return result_; }
     const domain::CircleToolParams& params()     const { return params_; }
+    const domain::CircleRoiData& runtimeRoi() const { return runtimeRoi_; }
     void  setParams(const domain::CircleToolParams& p) { params_ = p; }
     void  setName(const std::string& n) { name_ = n; }
 
@@ -43,10 +47,12 @@ private:
     std::string id_;
     std::string name_;
     std::string outputFeatureId_;
+    std::string referenceToolId_;
     std::string lastError_;
     bool enabled_ = true;
     domain::CircleToolParams params_;
     domain::CircleToolResult result_;
+    domain::CircleRoiData runtimeRoi_;
 };
 
 } // namespace tools

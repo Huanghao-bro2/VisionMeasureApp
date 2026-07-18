@@ -28,6 +28,7 @@ class ToolTreeWidget;
 class LineToolParamPanel;
 class CircleToolParamPanel;
 class EdgePairToolParamPanel;
+class TemplateMatchToolParamPanel;
 class ResultTableWidget;
 }
 
@@ -46,6 +47,7 @@ public:
                   ui::LineToolParamPanel* paramPanel,
                   ui::CircleToolParamPanel* circlePanel,
                   ui::EdgePairToolParamPanel* edgePairPanel,
+                  ui::TemplateMatchToolParamPanel* templatePanel,
                   QStackedWidget* paramStack,
                   ui::ResultTableWidget* resultTable);
 
@@ -82,6 +84,8 @@ public slots:
     void addLineTool();
     void addCircleTool();
     void addEdgePairTool();
+    void addTemplateMatchTool();
+    void bindCurrentToolToTemplate();
     void onToolSelected(const QString& toolId);
     void applyCurrentToolParams();
     void saveCurrentToolParams(); // 应用当前参数并立即保存项目
@@ -165,6 +169,7 @@ private:
     ui::LineToolParamPanel*   paramPanel_  = nullptr;
     ui::CircleToolParamPanel* circlePanel_ = nullptr;
     ui::EdgePairToolParamPanel* edgePairPanel_ = nullptr;
+    ui::TemplateMatchToolParamPanel* templatePanel_ = nullptr;
     QStackedWidget*           paramStack_  = nullptr;
     ui::ResultTableWidget*    resultTable_ = nullptr;
 };

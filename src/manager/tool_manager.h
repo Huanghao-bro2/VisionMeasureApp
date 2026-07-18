@@ -18,6 +18,7 @@ class ToolManager {
 public:
     // 清空所有工具（切换项目时调用）
     void clear();
+    void clearRuntimeStates();
 
     // 根据项目配置重建工具集合
     void buildFromConfig(const domain::ProjectConfig& cfg);
@@ -36,6 +37,9 @@ public:
     std::string addEdgePairTool(const std::string& name,
                                 const domain::EdgePairToolParams& params,
                                 common::IdGenerator& idGen);
+    std::string addTemplateMatchTool(const std::string& name,
+                                     const domain::TemplateMatchToolParams& params,
+                                     common::IdGenerator& idGen);
 
     // 删除指定工具（按 ID）；找到并移除返回 true，否则 false
     bool removeTool(const std::string& toolId);

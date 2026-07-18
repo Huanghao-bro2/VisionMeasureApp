@@ -19,6 +19,7 @@ class ToolTreeWidget;
 class LineToolParamPanel;
 class CircleToolParamPanel;
 class EdgePairToolParamPanel;
+class TemplateMatchToolParamPanel;
 class ResultTableWidget;
 class LogPanel;
 }
@@ -68,6 +69,7 @@ private:
     ui::LineToolParamPanel*  paramPanel_  = nullptr;
     ui::CircleToolParamPanel* circlePanel_ = nullptr;
     ui::EdgePairToolParamPanel* edgePairPanel_ = nullptr;
+    ui::TemplateMatchToolParamPanel* templatePanel_ = nullptr;
     QStackedWidget*          paramStack_  = nullptr;
     ui::ResultTableWidget*   resultTable_ = nullptr;
     ui::LogPanel*            logPanel_    = nullptr;

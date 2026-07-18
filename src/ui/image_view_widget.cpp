@@ -90,10 +90,12 @@ void ImageViewWidget::clearView() {
     hasImage_ = false;
     imgW_ = imgH_ = 0;
     rois_.clear();
+    templateMatchRois_.clear();
     lineResults_.clear();
     circleRois_.clear();
     circleResults_.clear();
     edgePairResults_.clear();
+    templateMatchResults_.clear();
     scanArrow_.valid = false;
     if (window_) {
         try { window_->ClearWindow(); } catch (HException&) {}
@@ -102,10 +104,12 @@ void ImageViewWidget::clearView() {
 
 void ImageViewWidget::clearOverlays() {
     rois_.clear();
+    templateMatchRois_.clear();
     lineResults_.clear();
     circleRois_.clear();
     circleResults_.clear();
     edgePairResults_.clear();
+    templateMatchResults_.clear();
 }
 
 void ImageViewWidget::setLinearScanArrow(const domain::RoiData& roi) {
@@ -136,6 +140,10 @@ void ImageViewWidget::addRoi(const domain::RoiData& roi) {
     rois_.push_back(roi);
 }
 
+void ImageViewWidget::addTemplateMatchRoi(const domain::RoiData& roi) {
+    templateMatchRois_.push_back(roi);
+}
+
 void ImageViewWidget::addLineResult(const domain::LineToolResult& result) {
     lineResults_.push_back(result);
 }
@@ -150,6 +158,10 @@ void ImageViewWidget::addCircleResult(const domain::CircleToolResult& result) {
 
 void ImageViewWidget::addEdgePairResult(const domain::EdgePairToolResult& result) {
     edgePairResults_.push_back(result);
+}
+
+void ImageViewWidget::addTemplateMatchResult(const domain::TemplateMatchResult& result) {
+    templateMatchResults_.push_back(result);
 }
 
 void ImageViewWidget::render() {
@@ -179,6 +191,15 @@ void ImageViewWidget::render() {
         for (const auto& roi : rois_) {
             if (!roi.isValid) continue;
             window_->DispRectangle2(roi.centerRow, roi.centerCol, roi.phi, roi.length1, roi.length2);
+        }
+
+        // 模板匹配后的运行时 ROI：洋红色，与绿色示教 ROI 明确区分。
+        window_->SetColor("magenta");
+        window_->SetLineWidth(2);
+        for (const auto& roi : templateMatchRois_) {
+            if (!roi.isValid) continue;
+            window_->DispRectangle2(roi.centerRow, roi.centerCol, roi.phi,
+                                    roi.length1, roi.length2);
         }
 
         // 找线结果：红色边缘点 + 蓝色拟合直线
@@ -244,6 +265,14 @@ void ImageViewWidget::render() {
                 window_->DispLine(r.result.centerLine.startPoint.row, r.result.centerLine.startPoint.col,
                                   r.result.centerLine.endPoint.row,   r.result.centerLine.endPoint.col);
             }
+        }
+
+        // 模板定位结果：洋红色十字标记定位中心
+        for (const auto& r : templateMatchResults_) {
+            if (!r.success) continue;
+            window_->SetColor("magenta");
+            window_->SetLineWidth(2);
+            window_->DispCross(r.row, r.col, 22, r.angle);
         }
 
         // 扫描方向提示箭头（黄色，单向）：仅表示卡尺扫描方向，与边缘极性无关

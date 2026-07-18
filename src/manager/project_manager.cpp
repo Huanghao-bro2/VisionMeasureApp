@@ -1,7 +1,11 @@
 #include "project_manager.h"
 #include "storage/project_storage.h"
 #include "common/app_logger.h"
+#include "common/constants.h"
 #include <QUuid>
+#include <QDir>
+#include <QFile>
+#include <QFileInfo>
 
 namespace manager {
 
@@ -72,6 +76,23 @@ bool ProjectManager::saveProjectAs(const QString& newDir, QString& err) {
     if (!storage::ProjectStorage::saveProject(newDir, config_, err)) {
         LOG_ERROR("另存为失败：" + err.toStdString());
         return false;
+    }
+    // 模板模型属于项目资源；project.json 中保存的是相对 models/ 路径，另存为时一并复制。
+    for (const auto& tool : config_.toolConfigs) {
+        if (tool.toolType != constants::tool_type::TemplateMatch || tool.templateMatchParams.modelFile.empty()) continue;
+        const QString relative = QString::fromStdString(tool.templateMatchParams.modelFile);
+        const QString source = QDir(projectDir_).filePath(relative);
+        const QString target = QDir(newDir).filePath(relative);
+        if (!QFileInfo::exists(source)) continue; // 尚未示教的模板无需复制
+        if (!QDir().mkpath(QFileInfo(target).absolutePath())) {
+            err = QStringLiteral("无法创建模板模型目录：%1").arg(QFileInfo(target).absolutePath());
+            return false;
+        }
+        QFile::remove(target);
+        if (!QFile::copy(source, target)) {
+            err = QStringLiteral("无法复制模板模型：%1").arg(relative);
+            return false;
+        }
     }
     projectDir_ = newDir;
     modified_   = false;

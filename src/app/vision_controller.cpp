@@ -4,13 +4,17 @@
 #include "ui/line_tool_param_panel.h"
 #include "ui/circle_tool_param_panel.h"
 #include "ui/edge_pair_tool_param_panel.h"
+#include "ui/template_match_tool_param_panel.h"
 #include "ui/result_table_widget.h"
 #include "tools/line_measure_tool.h"
 #include "tools/circle_measure_tool.h"
 #include "tools/edge_pair_measure_tool.h"
+#include "tools/template_match_tool.h"
 #include "common/app_logger.h"
 #include "common/constants.h"
 #include <QStackedWidget>
+#include <QDir>
+#include <QInputDialog>
 #include <QtConcurrent/QtConcurrentRun>
 #include <algorithm>
 
@@ -37,6 +41,7 @@ void VisionController::setViews(ui::ImageViewWidget* imageView,
                                 ui::LineToolParamPanel* paramPanel,
                                 ui::CircleToolParamPanel* circlePanel,
                                 ui::EdgePairToolParamPanel* edgePairPanel,
+                                ui::TemplateMatchToolParamPanel* templatePanel,
                                 QStackedWidget* paramStack,
                                 ui::ResultTableWidget* resultTable) {
     imageView_    = imageView;
@@ -44,6 +49,7 @@ void VisionController::setViews(ui::ImageViewWidget* imageView,
     paramPanel_   = paramPanel;
     circlePanel_  = circlePanel;
     edgePairPanel_ = edgePairPanel;
+    templatePanel_ = templatePanel;
     paramStack_   = paramStack;
     resultTable_  = resultTable;
 }
@@ -52,6 +58,7 @@ tools::ToolContext VisionController::makeContext() {
     tools::ToolContext ctx;
     ctx.imageManager   = &image_;
     ctx.featureManager = &features_;
+    ctx.projectDir = project_.projectDir().toStdString();
     return ctx;
 }
 
@@ -77,6 +84,7 @@ void VisionController::resetRuntime() {
     if (paramPanel_)  paramPanel_->clearPanel();
     if (circlePanel_) circlePanel_->clearPanel();
     if (edgePairPanel_) edgePairPanel_->clearPanel();
+    if (templatePanel_) templatePanel_->clearPanel();
 }
 
 void VisionController::refreshTree() {
@@ -229,10 +237,18 @@ void VisionController::loadImage(const QString& path) {
     }
     features_.clear();
     ranToolIds_.clear();
+    tools_.clearRuntimeStates();
     if (resultTable_) resultTable_->clearAll();
     if (imageView_) {
         imageView_->clearOverlays();
         imageView_->showImage(image_.image(), image_.info().width, image_.info().height);
+    }
+    // 参数面板中的“最近结果”同样不能保留上一张图的数据。
+    if (auto* templateTool = dynamic_cast<tools::TemplateMatchTool*>(tools_.tool(currentToolId_));
+        templateTool && templatePanel_) {
+        templatePanel_->setToolInfo(QString::fromStdString(templateTool->id()),
+                                    QString::fromStdString(templateTool->name()),
+                                    templateTool->params(), templateTool->lastResult());
     }
     emit status(QString("已加载图像：%1 (%2x%3)")
                     .arg(path).arg(image_.info().width).arg(image_.info().height));
@@ -307,13 +323,57 @@ void VisionController::addEdgePairTool() {
     emit status("已添加找一对边工具：" + QString::fromStdString(id));
 }
 
+void VisionController::addTemplateMatchTool() {
+    if (!project_.hasProject()) { emit status("请先新建或打开项目"); return; }
+    domain::TemplateMatchToolParams params;
+    if (image_.hasImage()) {
+        params.roi.centerRow = image_.info().height / 2.0;
+        params.roi.centerCol = image_.info().width / 2.0;
+    } else {
+        params.roi.centerRow = 200.0; params.roi.centerCol = 200.0;
+    }
+    params.roi.length1 = 60.0; params.roi.length2 = 60.0; params.roi.isValid = false;
+    const std::string id = tools_.addTemplateMatchTool("模板定位", params, project_.idGenerator());
+    markProjectModified(); refreshTree();
+    if (toolTree_) toolTree_->selectTool(QString::fromStdString(id));
+    emit status("已添加模板定位工具；请加载图像后点击“绘制ROI”完成模板示教");
+}
+
+void VisionController::bindCurrentToolToTemplate() {
+    auto* current = tools_.tool(currentToolId_);
+    if (!current) { emit status("请先选择要绑定的工具"); return; }
+    if (current->type() == constants::tool_type::TemplateMatch) {
+        emit status("模板定位工具不能绑定到其他模板"); return;
+    }
+    QStringList choices{ "不绑定（固定 ROI）" };
+    std::vector<std::string> ids{ "" };
+    for (const auto& tool : tools_.all()) {
+        if (tool->type() != constants::tool_type::TemplateMatch) continue;
+        choices << QString("%1 [%2]").arg(QString::fromStdString(tool->name()), QString::fromStdString(tool->id()));
+        ids.push_back(tool->id());
+    }
+    if (ids.size() == 1) { emit status("请先添加并示教一个模板定位工具"); return; }
+    bool ok = false;
+    const int currentIndex = std::max(0, static_cast<int>(std::find(ids.begin(), ids.end(), current->referenceToolId()) - ids.begin()));
+    const QString choice = QInputDialog::getItem(nullptr, "绑定模板基准", "模板工具：", choices,
+                                                  currentIndex, false, &ok);
+    if (!ok) return;
+    const int selected = choices.indexOf(choice);
+    current->setReferenceToolId(ids.at(static_cast<size_t>(selected)));
+    markProjectModified();
+    emit status(selected == 0 ? "已取消模板绑定，工具将使用固定 ROI" : "已绑定模板基准；运行时 ROI 将自动跟随");
+}
+
 void VisionController::onToolSelected(const QString& toolId) {
     const std::string id = toolId.toStdString();
     auto* t = tools_.tool(id);
     if (!t) return;
     currentToolId_ = id;
 
-    toolParameters_.load(toolId, *t, paramPanel_, circlePanel_, edgePairPanel_, paramStack_);
+    if (!toolParameters_.load(toolId, *t, paramPanel_, circlePanel_, edgePairPanel_, templatePanel_, paramStack_)) {
+        if (paramStack_) paramStack_->setCurrentIndex(-1);
+        emit status("模板定位：点击“绘制ROI”完成模板示教，再点击“运行当前工具”执行定位");
+    }
     showToolRoi(id);
 }
 
@@ -326,7 +386,7 @@ void VisionController::applyCurrentToolParams() {
     const QString id = QString::fromStdString(currentToolId_);
 
     auto* tool = tools_.tool(currentToolId_);
-    if (!tool || !toolParameters_.apply(*tool, paramPanel_, circlePanel_, edgePairPanel_)) {
+    if (!tool || !toolParameters_.apply(*tool, paramPanel_, circlePanel_, edgePairPanel_, templatePanel_)) {
         return;
     }
     markProjectModified();
@@ -377,6 +437,20 @@ void VisionController::drawRoiForCurrentTool() {
         auto p = et->params(); p.roi = roi; et->setParams(p); markProjectModified();
         if (edgePairPanel_) edgePairPanel_->setToolInfo(id, QString::fromStdString(et->name()), p);
         showToolRoi(currentToolId_);
+    } else if (auto* tt = dynamic_cast<tools::TemplateMatchTool*>(tools_.tool(currentToolId_))) {
+        auto roi = tt->params().roi;
+        imageView_->clearOverlays(); imageView_->addRoi(roi);
+        if (!imageView_->drawRoi(roi)) { imageView_->render(); emit status("已取消绘制模板 ROI"); return; }
+        auto p = tt->params(); p.roi = roi; tt->setParams(p);
+        const QString modelPath = QDir(project_.projectDir()).filePath(
+            QString("models/%1.shm").arg(QString::fromStdString(tt->id())));
+        auto context = makeContext();
+        if (!tt->teach(context, modelPath.toStdString())) {
+            emit status("模板示教失败：" + QString::fromStdString(tt->lastError())); return;
+        }
+        markProjectModified(); showToolRoi(currentToolId_);
+        if (templatePanel_) templatePanel_->setToolInfo(id, QString::fromStdString(tt->name()), tt->params(), tt->lastResult());
+        emit status("模板示教完成，模型已保存到项目 models 目录");
     }
 }
 
@@ -408,6 +482,21 @@ void VisionController::runCurrentTool() {
     if (currentToolId_.empty()) { emit status("请先选择一个工具"); return; }
     if (!image_.hasImage())     { emit status("请先加载图像"); return; }
     auto ctx = makeContext();
+    auto* selectedTool = tools_.tool(currentToolId_);
+    if (selectedTool && !selectedTool->referenceToolId().empty()) {
+        auto* reference = dynamic_cast<tools::TemplateMatchTool*>(tools_.tool(selectedTool->referenceToolId()));
+        if (!reference) { emit status("绑定的模板工具不存在，请重新绑定"); return; }
+        if (!reference->run(ctx)) {
+            if (resultTable_) resultTable_->clearAll();
+            toolPresentation_.present(*reference, imageView_, resultTable_, true);
+            if (imageView_) imageView_->render();
+            emit status("基准模板定位失败：" + QString::fromStdString(reference->lastError()));
+            return;
+        }
+        const auto& taught = reference->params().roi;
+        const auto& pose = reference->lastResult();
+        ctx.roiTransform = {true, taught.centerRow, taught.centerCol, pose.row, pose.col, pose.angle};
+    }
     if (auto* t = tools_.tool(currentToolId_)) {
         features_.removeFeature(t->outputFeatureId());
     }
@@ -678,6 +767,7 @@ void VisionController::removeTool(const QString& toolId) {
         if (paramPanel_)    paramPanel_->clearPanel();
         if (circlePanel_)   circlePanel_->clearPanel();
         if (edgePairPanel_) edgePairPanel_->clearPanel();
+        if (templatePanel_) templatePanel_->clearPanel();
     }
 
     markProjectModified();

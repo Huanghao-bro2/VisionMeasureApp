@@ -13,6 +13,7 @@ using domain::LineToolParams;
 using domain::CircleRoiData;
 using domain::CircleToolParams;
 using domain::EdgePairToolParams;
+using domain::TemplateMatchToolParams;
 using domain::ToolConfig;
 using domain::MeasurementItem;
 using domain::ProjectConfig;
@@ -149,6 +150,36 @@ EdgePairToolParams JsonStorageUtil::edgePairParamsFromJson(const QJsonObject& o)
     return p;
 }
 
+QJsonObject JsonStorageUtil::templateMatchParamsToJson(const TemplateMatchToolParams& p) {
+    QJsonObject o;
+    o["roi"] = roiToJson(p.roi);
+    o["model_file"] = QString::fromStdString(p.modelFile);
+    o["angle_start"] = p.angleStart;
+    o["angle_extent"] = p.angleExtent;
+    o["min_score"] = p.minScore;
+    o["num_levels"] = p.numLevels;
+    o["metric"] = QString::fromStdString(p.metric);
+    o["min_contrast"] = p.minContrast;
+    o["greediness"] = p.greediness;
+    o["sub_pixel"] = QString::fromStdString(p.subPixel);
+    return o;
+}
+
+TemplateMatchToolParams JsonStorageUtil::templateMatchParamsFromJson(const QJsonObject& o) {
+    TemplateMatchToolParams p;
+    p.roi = roiFromJson(o.value("roi").toObject());
+    p.modelFile = o.value("model_file").toString().toStdString();
+    p.angleStart = o.value("angle_start").toDouble(-0.35);
+    p.angleExtent = o.value("angle_extent").toDouble(0.70);
+    p.minScore = o.value("min_score").toDouble(0.65);
+    p.numLevels = o.value("num_levels").toInt(0);
+    p.metric = o.value("metric").toString("use_polarity").toStdString();
+    p.minContrast = o.value("min_contrast").toInt(0);
+    p.greediness = o.value("greediness").toDouble(0.90);
+    p.subPixel = o.value("sub_pixel").toString("least_squares").toStdString();
+    return p;
+}
+
 // -------- ToolConfig --------
 QJsonObject JsonStorageUtil::toolToJson(const ToolConfig& t) {
     QJsonObject o;
@@ -157,12 +188,15 @@ QJsonObject JsonStorageUtil::toolToJson(const ToolConfig& t) {
     o["tool_type"]         = QString::fromStdString(t.toolType);
     o["enabled"]           = t.enabled;
     o["output_feature_id"] = QString::fromStdString(t.outputFeatureId);
+    o["reference_tool_id"] = QString::fromStdString(t.referenceToolId);
     if (t.toolType == constants::tool_type::CircleMeasure) {
         // 圆工具：权威 ROI（圆心+半径）随 circle_params 一并写出
         o["circle_params"] = circleParamsToJson(t.circleParams);
     } else if (t.toolType == constants::tool_type::EdgePairMeasure) {
         // 一对边工具：权威 ROI（旋转矩形）随 edge_pair_params 一并写出
         o["edge_pair_params"] = edgePairParamsToJson(t.edgePairParams);
+    } else if (t.toolType == constants::tool_type::TemplateMatch) {
+        o["template_match_params"] = templateMatchParamsToJson(t.templateMatchParams);
     } else {
         o["roi"]    = roiToJson(t.roi);       // 权威 ROI
         o["params"] = paramsToJson(t.params); // 参数（不含 roi）
@@ -177,10 +211,13 @@ ToolConfig JsonStorageUtil::toolFromJson(const QJsonObject& o) {
     t.toolType        = o.value("tool_type").toString().toStdString();
     t.enabled         = o.value("enabled").toBool(true);
     t.outputFeatureId = o.value("output_feature_id").toString().toStdString();
+    t.referenceToolId = o.value("reference_tool_id").toString().toStdString();
     if (t.toolType == constants::tool_type::CircleMeasure) {
         t.circleParams = circleParamsFromJson(o.value("circle_params").toObject());
     } else if (t.toolType == constants::tool_type::EdgePairMeasure) {
         t.edgePairParams = edgePairParamsFromJson(o.value("edge_pair_params").toObject());
+    } else if (t.toolType == constants::tool_type::TemplateMatch) {
+        t.templateMatchParams = templateMatchParamsFromJson(o.value("template_match_params").toObject());
     } else {
         t.roi        = roiFromJson(o.value("roi").toObject());
         t.params     = paramsFromJson(o.value("params").toObject());

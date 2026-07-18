@@ -7,6 +7,7 @@ namespace ui {
 class LineToolParamPanel;
 class CircleToolParamPanel;
 class EdgePairToolParamPanel;
+class TemplateMatchToolParamPanel;
 }
 
 namespace app {
@@ -16,10 +17,11 @@ class ToolParameterService {
 public:
     bool load(const QString& toolId, const tools::IVisionTool& tool,
               ui::LineToolParamPanel* linePanel, ui::CircleToolParamPanel* circlePanel,
-              ui::EdgePairToolParamPanel* edgePairPanel, QStackedWidget* stack) const;
+              ui::EdgePairToolParamPanel* edgePairPanel, ui::TemplateMatchToolParamPanel* templatePanel,
+              QStackedWidget* stack) const;
     bool apply(tools::IVisionTool& tool,
                ui::LineToolParamPanel* linePanel, ui::CircleToolParamPanel* circlePanel,
-               ui::EdgePairToolParamPanel* edgePairPanel) const;
+               ui::EdgePairToolParamPanel* edgePairPanel, ui::TemplateMatchToolParamPanel* templatePanel) const;
 };
 
 } // namespace app

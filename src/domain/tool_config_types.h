@@ -3,6 +3,7 @@
 #include "line_tool_types.h"
 #include "circle_tool_types.h"
 #include "edge_pair_tool_types.h"
+#include "template_match_tool_types.h"
 #include "roi_data.h"
 
 // ============================================================================
@@ -18,6 +19,7 @@ struct ToolConfig {
     std::string toolType;         // 如 "LineMeasureTool"（见 constants::tool_type）
     bool        enabled = true;
     std::string outputFeatureId;  // 如 Line_001
+    std::string referenceToolId;  // 可选模板基准工具 ID
 
     // FIX-1：ROI 与工具参数（V0.1 内置找直线参数）
     RoiData        roi;
@@ -28,6 +30,7 @@ struct ToolConfig {
 
     // V0.5 找一对边工具参数（toolType == EdgePairMeasureTool 时使用；roi 为旋转矩形）
     EdgePairToolParams edgePairParams;
+    TemplateMatchToolParams templateMatchParams;
 
     // 后续异构工具（找圆等）的通用参数载荷，按 toolType 反序列化。V0.1 可为空。
     std::string    paramsJson;

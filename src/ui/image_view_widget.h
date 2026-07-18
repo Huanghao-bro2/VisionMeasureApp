@@ -9,6 +9,7 @@
 #include "domain/line_tool_types.h"
 #include "domain/circle_tool_types.h"
 #include "domain/edge_pair_tool_types.h"
+#include "domain/template_match_tool_types.h"
 
 // ============================================================================
 // image_view_widget.h —— 图像显示区（设计文档 2.4 / 8.2）
@@ -33,10 +34,13 @@ public:
     // 叠加层管理
     void clearOverlays();
     void addRoi(const domain::RoiData& roi);
+    // 模板定位成功后的运行时 ROI（洋红色），与绿色示教 ROI 区分。
+    void addTemplateMatchRoi(const domain::RoiData& roi);
     void addLineResult(const domain::LineToolResult& result);
     void addCircleRoi(const domain::CircleRoiData& roi);
     void addCircleResult(const domain::CircleToolResult& result);
     void addEdgePairResult(const domain::EdgePairToolResult& result);
+    void addTemplateMatchResult(const domain::TemplateMatchResult& result);
 
     // 若 io.isValid 为真，则以其为初值允许用户拖拽修改；成功绘制后回写 io 并返回 true。
     bool drawRoi(domain::RoiData& io);
@@ -105,10 +109,12 @@ private:
     double              viewPartH_     = 0.0;
 
     std::vector<domain::RoiData>         rois_;
+    std::vector<domain::RoiData>         templateMatchRois_;
     std::vector<domain::LineToolResult>  lineResults_;
     std::vector<domain::CircleRoiData>   circleRois_;
     std::vector<domain::CircleToolResult> circleResults_;
     std::vector<domain::EdgePairToolResult> edgePairResults_;
+    std::vector<domain::TemplateMatchResult> templateMatchResults_;
 
     // 扫描方向箭头（不随 clearOverlays 清除，仅跟随当前工具变化）
     // 箭头在屏幕上保持固定视觉长度，长度在 render() 中按当前缩放换算
